@@ -17,6 +17,21 @@ services:
     profiles:
       - cli
 
+  web-ui:
+    build: .
+    container_name: aro_web_ui
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./workspace:/app/workspace
+      - ./temp:/app/temp
+      - ./.env:/app/.env
+    environment:
+      - OLLAMA_API_BASE=${OLLAMA_API_BASE:-http://host.docker.internal:11434}
+    command: uvicorn src.web:app --host 0.0.0.0 --port 8080
+    profiles:
+      - web
+
   chromadb:
     image: chromadb/chroma:latest
     container_name: aro_chromadb

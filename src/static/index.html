@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARO Web Terminal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Marked.js for rendering markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="background-blob blob-1"></div>
+    <div class="background-blob blob-2"></div>
+    
+    <div class="container">
+        <header class="glass-panel">
+            <h1>Autonomous Research Orchestrator</h1>
+            <p>The Brain is online.</p>
+        </header>
+
+        <div class="main-content">
+            <aside class="controls glass-panel">
+                <h3>Parameters</h3>
+                <div class="form-group">
+                    <label for="model">Model Source</label>
+                    <select id="model">
+                        <option value="ollama">Ollama (Local)</option>
+                        <option value="gemini">Gemini API</option>
+                        <option value="openai">OpenAI API</option>
+                        <option value="anthropic">Anthropic API</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="depth">Depth Level</label>
+                    <input type="range" id="depth" min="1" max="3" value="1" oninput="document.getElementById('depth-val').innerText = this.value">
+                    <span id="depth-val">1</span>
+                </div>
+                <div class="form-group">
+                    <label for="verbosity">Verbosity</label>
+                    <select id="verbosity">
+                        <option value="MINIMAL">Minimal</option>
+                        <option value="FULL">Full</option>
+                    </select>
+                </div>
+            </aside>
+
+            <section class="workspace glass-panel">
+                <div id="output-area" class="output-area">
+                    <div class="placeholder-text">Awaiting research objective...</div>
+                </div>
+                
+                <div id="loading" class="loading hidden">
+                    <div class="spinner"></div>
+                    <p>Orchestrating Research...</p>
+                </div>
+
+                <div class="input-container">
+                    <div class="terminal-prefix">ARO&gt;</div>
+                    <input type="text" id="command-input" placeholder="Enter research prompt or command..." autocomplete="off">
+                    <button id="send-btn" class="glass-btn">Execute</button>
+                </div>
+            </section>
+        </div>
+    </div>
+    <script src="/static/script.js"></script>
+</body>
+</html>

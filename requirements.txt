@@ -6,3 +6,5 @@ beautifulsoup4
 chromadb
 python-dotenv
 docker
+fastapi
+uvicorn
