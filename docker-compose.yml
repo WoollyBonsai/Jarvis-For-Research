@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  aro-cli:
+    build: .
+    container_name: aro_cli
+    volumes:
+      - ./workspace:/app/workspace
+      - ./temp:/app/temp
+      - ./.env:/app/.env
+    # For Ollama host network access (optional, if running Ollama locally on Linux)
+    # network_mode: "host"
+    environment:
+      - OLLAMA_API_BASE=${OLLAMA_API_BASE:-http://host.docker.internal:11434}
+    # CLI apps don't typically run as long-running services, so we can use profile
+    # or just run it via docker-compose run aro-cli <args>
+    profiles:
+      - cli
+
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: aro_chromadb
+    ports:
+      - "8000:8000"
+    volumes:
+      - chromadata:/chroma/chroma
+    restart: unless-stopped
+
+volumes:
+  chromadata:
