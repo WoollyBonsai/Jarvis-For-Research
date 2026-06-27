@@ -10,26 +10,14 @@ A modular, containerized CLI application acting as a high-fidelity, autonomous r
 - **Memory Management:** Vector database (ChromaDB) for RAG and context management.
 - **Execution Levels:** `depth_level` parameter (1: Summary, 2: Deep Dive, 3: Forensic).
 - **Model Agnostic:** Supports OpenAI, Anthropic, Gemini (via API keys) and Local models (via Ollama) using `litellm`.
-- **Dockerized:** Fully containerized for independent scraping/processing workers.
+- **Session Persistence:** Cookie injection for authenticated scraping.
+- **Multiple UIs:** Includes a Single-Shot CLI, an Interactive Terminal Loop, and a premium Glassmorphism Web UI.
+- **Dockerized:** Fully containerized architecture.
 
-## Setup & Running
+## Getting Started
 
-1. **Configure Environment**
-   Copy `.env.example` to `.env` and fill in your API keys (or ensure Ollama is running).
-   ```bash
-   cp .env.example .env
-   ```
-
-2. **Run via Docker Compose**
-   ```bash
-   # Start ChromaDB service
-   docker-compose up -d chromadb
-   
-   # Run the CLI app
-   docker-compose run --rm aro-cli research "Your research objective here" --depth 2 --model ollama
-   ```
-
-3. **Output Files**
-   Results are saved into the `/workspace` directory:
-   - `research_summary.md`
-   - `raw_data.csv`
+Please see the [HowTO.md](./HowTO.md) file for complete, step-by-step instructions on:
+- Configuring API keys and local models.
+- Starting the ChromaDB vector storage.
+- Using the Web UI or Interactive CLI.
+- Setting up authenticated session cookies for gated portals.
