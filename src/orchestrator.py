@@ -55,14 +55,25 @@ class AutonomousResearchOrchestrator:
                 url_to_scrape = t.get("url", "https://en.wikipedia.org/wiki/Special:Random")
                 self.log_thought(f"Scraping URL: {url_to_scrape}")
                 result = self.scraper.scrape(url_to_scrape)
-                gathered_data.append({"task": t.get("task"), "result": result[:500] + "... (truncated)"})
+                
+                # Store in Vector DB if data is substantial
+                if len(result) > 100:
+                    self.log_thought(f"Storing scraped data into ChromaDB from {url_to_scrape}")
+                    self.memory.store(content=result, source=url_to_scrape)
+                
+                gathered_data.append({"task": t.get("task"), "result": result[:500] + "... (truncated for quick view)"})
             else:
                 gathered_data.append({"task": t.get("task"), "result": "Internal processing complete."})
             
+        # Optional: Retrieve relevant context from Vector DB for synthesis
+        self.log_thought("Retrieving aggregated context from Vector DB based on the prompt")
+        rag_context = self.memory.retrieve(query=prompt, n_results=5)
+        
         # 5. Output
         progress.update(task_id, description="[cyan]Phase 3: Synthesizing Final Report...")
         self.log_thought("Synthesizing information and generating structured outputs to /workspace")
-        self._generate_outputs(prompt, gathered_data)
+        self._generate_outputs(prompt, gathered_data, rag_context)
+
         
     def _plan_dag(self, prompt: str) -> list:
         system_prompt = (
@@ -95,21 +106,23 @@ class AutonomousResearchOrchestrator:
                 {"task": f"Fallback search for {prompt}", "action": "scrape", "url": "https://wikipedia.org"}
             ]
         
-    def _generate_outputs(self, prompt: str, data: list):
+    def _generate_outputs(self, prompt: str, data: list, rag_context: list):
         summary_path = os.path.join(self.workspace_dir, "research_summary.md")
         csv_path = os.path.join(self.workspace_dir, "raw_data.csv")
         
         try:
             # Optionally use LLM to summarize the data
+            context_str = "\n".join(rag_context) if rag_context else "No deep context found."
             summary = completion(
                 model=self.model,
                 messages=[
-                    {"role": "system", "content": "You are a research summarizer. Summarize the findings based on the provided data."},
-                    {"role": "user", "content": f"Objective: {prompt}\n\nData:\n{json.dumps(data)}"}
+                    {"role": "system", "content": "You are a research summarizer. Summarize the findings based on the provided gathered data and deep RAG context."},
+                    {"role": "user", "content": f"Objective: {prompt}\n\nGathered Task Data:\n{json.dumps(data)}\n\nDeep RAG Context:\n{context_str}"}
                 ]
             ).choices[0].message.content
-        except Exception:
-            summary = f"Execution depth level {self.depth_level}. Data collected successfully."
+        except Exception as e:
+            self.log_thought(f"LLM Synthesis failed: {e}")
+            summary = f"Execution depth level {self.depth_level}. Data collected successfully but LLM synthesis failed."
         
         with open(summary_path, "w") as f:
             f.write(f"# Research Summary\n\n**Objective:** {prompt}\n\n## Findings\n\n{summary}\n")
