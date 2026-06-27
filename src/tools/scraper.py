@@ -1,13 +1,27 @@
 import os
+import json
 import requests
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 
 class Scraper:
-    def __init__(self, use_playwright: bool = False, use_firecrawl: bool = False):
+    def __init__(self, use_playwright: bool = False, use_firecrawl: bool = False, cookies_file: str = "cookies.json"):
         self.use_playwright = use_playwright
         self.use_firecrawl = use_firecrawl
         self.firecrawl_api_key = os.getenv("FIRECRAWL_API_KEY")
+        
+        # Load session persistence (Cookies/Headers)
+        self.cookies = []
+        self.custom_headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36"
+        }
+        
+        if os.path.exists(cookies_file):
+            try:
+                with open(cookies_file, "r") as f:
+                    self.cookies = json.load(f)
+            except Exception as e:
+                print(f"Warning: Failed to load {cookies_file} - {e}")
 
     def scrape(self, url: str) -> str:
         """
@@ -22,10 +36,15 @@ class Scraper:
 
     def _scrape_bs4(self, url: str) -> str:
         try:
-            response = requests.get(url, timeout=10)
+            # Inject session cookies into requests
+            session = requests.Session()
+            session.headers.update(self.custom_headers)
+            for cookie in self.cookies:
+                session.cookies.set(cookie.get('name'), cookie.get('value'), domain=cookie.get('domain'))
+                
+            response = session.get(url, timeout=10)
             response.raise_for_status()
             soup = BeautifulSoup(response.text, 'html.parser')
-            # Extract text from paragraphs
             text = ' '.join([p.get_text() for p in soup.find_all('p')])
             return text.strip()
         except Exception as e:
@@ -35,7 +54,14 @@ class Scraper:
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
-                page = browser.new_page()
+                
+                # Session persistence: inject cookies into context
+                context = browser.new_context(extra_http_headers=self.custom_headers)
+                if self.cookies:
+                    # Playwright expects a specific cookie schema (name, value, url or domain)
+                    context.add_cookies(self.cookies)
+                    
+                page = context.new_page()
                 page.goto(url, wait_until="domcontentloaded", timeout=15000)
                 content = page.content()
                 browser.close()
@@ -52,8 +78,13 @@ class Scraper:
                 "Authorization": f"Bearer {self.firecrawl_api_key}",
                 "Content-Type": "application/json"
             }
-            # Firecrawl v1 API
-            payload = {"url": url}
+            # Firecrawl currently accepts custom headers in its options payload for authenticated scraping
+            payload = {
+                "url": url,
+                "pageOptions": {
+                    "headers": self.custom_headers
+                }
+            }
             response = requests.post("https://api.firecrawl.dev/v1/scrape", headers=headers, json=payload)
             response.raise_for_status()
             data = response.json()

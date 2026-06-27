@@ -1,0 +1,12 @@
+[
+  {
+    "name": "session_id",
+    "value": "your_secure_cookie_value",
+    "domain": ".example.com",
+    "path": "/",
+    "expires": 1700000000,
+    "httpOnly": true,
+    "secure": true,
+    "sameSite": "Lax"
+  }
+]
